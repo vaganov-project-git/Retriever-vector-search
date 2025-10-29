@@ -1,0 +1,618 @@
+{
+  "name": "Embedding Robustness Test — SQL Knowledge Base (102 pairs)",
+  "category": "semantic_resilience",
+  "tests": [
+    {
+      "query": "Как получить только уникальные значения из таблицы?",
+      "target_text_first": "SELECT DISTINCT — уникальные значения — DISTINCT возвращает уникальные строки, устраняя дубликаты. Полезно для получения списка уникальных значений по одному или нескольким столбцам. Пример: SELECT DISTINCT country FROM customers;",
+      "target_text_second": "Функции MIN() и MAX() возвращают минимальное и максимальное значения из набора. Так, если столбец содержит числовые или строковые значения, можно получить, например, самую высокую зарплату или первую по алфавиту фамилию. Пример: SELECT MIN(created_at) AS first_join, MAX(created_at) AS last_join FROM users;",
+      "target_text_third": "При выборе данных из таблицы используется SELECT. Можно выбрать конкретные столбцы или всё сразу с помощью *. Пример: SELECT id, name FROM cities WHERE active = 1;"
+    },
+    {
+      "query": "Для чего используется команда WHERE в SQL?",
+      "target_text_first": "SELECT — выборка строк — Команда SELECT извлекает данные из таблиц. Укажите нужные столбцы или *. Часто используется вместе с WHERE, ORDER BY и LIMIT для фильтрации, сортировки и пагинации. Пример: SELECT id, name FROM users;",
+      "target_text_second": "Что такое SQL-инъекция и почему это опасно. SQL-инъекция — это внедрение произвольного SQL-кода через входные данные, в результате чего злоумышленник может прочитать, изменить или удалить данные. Пример уязвимого кода (не делайте так): $res = mysqli_query($link, \"SELECT * FROM weather_log WHERE city_id = \" . $_GET['city_id']); — если в city_id передать \"-1 OR 1=1\", запрос вернёт все строки и может сломать логику приложения.",
+      "target_text_third": "Команда DELETE удаляет данные из таблицы. Если не указать условие WHERE, будут удалены все записи. Пример: DELETE FROM weather_log WHERE day < '2020-01-01';"
+    },
+    {
+      "query": "Как отсортировать результаты выборки по возрастанию или убыванию?",
+      "target_text_first": "CREATE INDEX — ускорение — Ускоряет выборки и сортировки по колонке или выражению. Пример: CREATE INDEX idx_users_email ON users(email);",
+      "target_text_second": "TEMP TABLE — временная — Хранит промежуточные результаты расчётов. Пример: CREATE TEMP TABLE tmp AS SELECT ...;",
+      "target_text_third": "INSERT … SELECT — Загружает результат выборки в таблицу — удобно для витрин. Пример: INSERT INTO sales_month(month,total) SELECT date_trunc('month',created_at), SUM(total) FROM orders GROUP BY 1;"
+    },
+    {
+      "query": "Как ограничить количество возвращаемых строк в запросе?",
+      "target_text_first": "COUNT — количество строк — Подсчёт строк или ненулевых значений столбца. COUNT(*) считает все строки, COUNT(col) — только НЕ NULL. Пример: SELECT COUNT(*) AS cnt FROM sessions;",
+      "target_text_second": "Построение JSON — Формируйте объекты для API прямо в запросе. Пример: SELECT json_build_object('id', id, 'name', name) FROM users;",
+      "target_text_third": "LIMIT/OFFSET — пагинация — Ограничивает число возвращаемых строк и смещает начало выдачи. Используется для постраничного показа и проверки выборок. Пример: SELECT * FROM posts ORDER BY created_at DESC LIMIT 20 OFFSET 40;"
+    },
+    {
+      "query": "Чем отличается BETWEEN от IN в SQL?",
+      "target_text_first": "BETWEEN — диапазоны — Упрощает проверку диапазона значений, включая границы. Работает с числами, датами и временем. Пример: SELECT * FROM sales WHERE amount BETWEEN 1000 AND 5000;",
+      "target_text_second": "Параметризация запросов — Данные отделяются от текста SQL — защита от инъекций. Пример: SELECT * FROM users WHERE email = ? AND pass_hash = ?;",
+      "target_text_third": "WHERE — фильтрация — Ограничивает выборку условиями: сравнения, IN, BETWEEN, LIKE, IS NULL и логика AND/OR/NOT. Снижает объём данных ещё до сортировки и агрегаций. Пример: SELECT * FROM orders WHERE total > 100 AND status = 'paid';"
+    },
+    {
+      "query": "Как искать записи по шаблону, например, по части email-адреса?",
+      "target_text_first": "LIKE — шаблонный поиск — Сравнивает строку по шаблону с % и _. Для нечувствительного к регистру поиска используйте функции приведения регистра. Пример: SELECT * FROM users WHERE email LIKE '%@example.com';",
+      "target_text_second": "EXPR INDEX — по выражению — Индекс по LOWER/DATE_TRUNC ускоряет соответствующие фильтры. Пример: CREATE INDEX idx_users_email_lower ON users(LOWER(email));",
+      "target_text_third": "Принцип атаки на примере параметра city_id. Если ID подставляется в строку запроса напрямую, пользователь может вставить логическое выражение, например \"-1 OR 1=1\". Тогда запрос SELECT * FROM weather_log WHERE city_id = -1 OR 1=1 вернёт все записи. Вывод: никогда не подставляйте данные пользователя в SQL «как есть»."
+    },
+    {
+      "query": "Что делает выражение IS NULL и зачем оно нужно?",
+      "target_text_first": "IS NULL — работа с отсутствующими значениями — NULL обозначает «нет значения». Сравнения с NULL выполняются через IS NULL/IS NOT NULL, а не через =/!=. Пример: SELECT * FROM employees WHERE manager_id IS NULL;",
+      "target_text_second": "ANTI JOIN — поиск отсутствий — LEFT JOIN + WHERE right IS NULL находит пропуски. Пример: SELECT a.* FROM a LEFT JOIN b ON a.k=b.k WHERE b.k IS NULL;",
+      "target_text_third": "Итоговая рекомендация: Вместо явно вычисляемого индекса с конца массива используйте at(), когда нужно получить один определённый элемент. Это делает код короче, понятнее и безопаснее."
+    },
+    {
+      "query": "Как посчитать количество строк в таблице?",
+      "target_text_first": "COUNT — количество строк — Подсчёт строк или ненулевых значений столбца. COUNT(*) считает все строки, COUNT(col) — только НЕ NULL. Пример: SELECT COUNT(*) AS cnt FROM sessions;",
+      "target_text_second": "FULL OUTER JOIN — полное объединение — Возвращает строки, у которых есть совпадения в любой таблице, заполняя отсутствующие столбцы NULL. Пример: SELECT * FROM a FULL OUTER JOIN b ON a.key=b.key;",
+      "target_text_third": "SUM/AVG/MIN/MAX — агрегатные функции — Сумма, среднее, минимум и максимум по группе или всей таблице. Работают вместе с GROUP BY и HAVING. Пример: SELECT MIN(price), MAX(price), AVG(price) FROM products;"
+    },
+    {
+      "query": "Как объединить результаты из двух таблиц в один список?",
+      "target_text_first": "UNION — объединение наборов — Объединяет результаты двух SELECT, удаляя дубликаты. Для сохранения дублей используйте UNION ALL. Пример: SELECT email FROM users_new UNION SELECT email FROM users_old;",
+      "target_text_second": "SELECT — выборка строк — Команда SELECT извлекает данные из таблиц. Укажите нужные столбцы или *. Часто используется вместе с WHERE, ORDER BY и LIMIT для фильтрации, сортировки и пагинации. Пример: SELECT id, name FROM users;",
+      "target_text_third": "RIGHT JOIN — правая внешняя связь — Сохраняет все строки из правой таблицы. Применяется реже, чем LEFT JOIN — проще менять порядок таблиц. Пример: SELECT u.name, o.total FROM users u RIGHT JOIN orders o ON o.user_id=u.id;"
+    },
+    {
+      "query": "Чем отличается INNER JOIN от LEFT JOIN?",
+      "target_text_first": "INNER JOIN — пересечение — Возвращает строки с совпадениями по условию соединения. Базовый тип JOIN для объединения связанных таблиц. Пример: SELECT u.name, o.total FROM users u INNER JOIN orders o ON o.user_id=u.id;",
+      "target_text_second": "ANTI JOIN — поиск отсутствий — LEFT JOIN + WHERE right IS NULL находит пропуски. Пример: SELECT a.* FROM a LEFT JOIN b ON a.k=b.k WHERE b.k IS NULL;",
+      "target_text_third": "RIGHT JOIN — правая внешняя связь — Сохраняет все строки из правой таблицы. Применяется реже, чем LEFT JOIN — проще менять порядок таблиц. Пример: SELECT u.name, o.total FROM users u RIGHT JOIN orders o ON o.user_id=u.id;"
+    },
+    {
+      "query": "Когда стоит использовать RIGHT JOIN, а когда LEFT JOIN?",
+      "target_text_first": "ANTI JOIN — поиск отсутствий — LEFT JOIN + WHERE right IS NULL находит пропуски. Пример: SELECT a.* FROM a LEFT JOIN b ON a.k=b.k WHERE b.k IS NULL;",
+      "target_text_second": "RIGHT JOIN — правая внешняя связь — Сохраняет все строки из правой таблицы. Применяется реже, чем LEFT JOIN — проще менять порядок таблиц. Пример: SELECT u.name, o.total FROM users u RIGHT JOIN orders o ON o.user_id=u.id;",
+      "target_text_third": "LEFT JOIN — левая внешняя связь — Сохраняет все строки из левой таблицы, даже если совпадений справа нет. Пустые поля заполняются NULL. Пример: SELECT u.name, o.total FROM users u LEFT JOIN orders o ON o.user_id=u.id;"
+    },
+    {
+      "query": "Как работает FULL OUTER JOIN и чем он отличается от UNION?",
+      "target_text_first": "FULL OUTER JOIN — полное объединение — Возвращает строки, у которых есть совпадения в любой таблице, заполняя отсутствующие столбцы NULL. Пример: SELECT * FROM a FULL OUTER JOIN b ON a.key=b.key;",
+      "target_text_second": "RIGHT JOIN — правая внешняя связь — Сохраняет все строки из правой таблицы. Применяется реже, чем LEFT JOIN — проще менять порядок таблиц. Пример: SELECT u.name, o.total FROM users u RIGHT JOIN orders o ON o.user_id=u.id;",
+      "target_text_third": "UNION — объединение наборов — Объединяет результаты двух SELECT, удаляя дубликаты. Для сохранения дублей используйте UNION ALL. Пример: SELECT email FROM users_new UNION SELECT email FROM users_old;"
+    },
+    {
+      "query": "Для чего используется CROSS JOIN и в каких случаях он опасен?",
+      "target_text_first": "CROSS JOIN — декартово произведение — Комбинирует каждую строку левой таблицы с каждой строкой правой. Используйте осторожно из‑за роста результата. Пример: SELECT * FROM colors CROSS JOIN sizes;",
+      "target_text_second": "SQL или Structured Query Language — язык, предназначенный для управления данными в реляционных СУБД. Он используется для добавления, чтения, обновления и удаления данных, а также для создания и изменения структуры баз данных. Пример: SELECT * FROM cities;",
+      "target_text_third": "Селектор a:active используется в момент клика по ссылке. Он позволяет показать пользователю, что ссылка нажата. Пример: a:active { color: orange; }"
+    },
+    {
+      "query": "Что такое SELF JOIN и зачем он нужен?",
+      "target_text_first": "SELF JOIN — соединение с собой — Позволяет сравнивать строки внутри одной таблицы, например, для иерархий или поиска соседей. Пример: SELECT e.name, m.name AS manager FROM employees e LEFT JOIN employees m ON e.manager_id=m.id;",
+      "target_text_second": "Селектор a:active используется в момент клика по ссылке. Он позволяет показать пользователю, что ссылка нажата. Пример: a:active { color: orange; }",
+      "target_text_third": "LAG/LEAD — соседние значения — Доступ к предыдущему/следующему без self JOIN. Пример: SELECT total, LAG(total) OVER(ORDER BY created_at) AS prev FROM orders;"
+    },
+    {
+      "query": "Когда стоит использовать NATURAL JOIN, и почему он может быть рискованным?",
+      "target_text_first": "NATURAL JOIN — автоматическое связывание — Соединяет по одноимённым столбцам автоматически. Может быть хрупким при изменениях схемы. Пример: SELECT * FROM a NATURAL JOIN b;",
+      "target_text_second": "Когда использовать dataset: 1) для передачи настроек компонентов (например, data-state=\"open\"); 2) для хранения идентификаторов или меток без видимости на странице; 3) для интеграции с JS-библиотеками и шаблонами. Однако не стоит хранить большие объёмы данных или чувствительную информацию — данные видны в HTML и легко читаются. :contentReference[oaicite:6]{index=6}",
+      "target_text_third": "Полифилл и поддержка: большинство современных браузеров уже поддерживает Intl.RelativeTimeFormat. Если требуется поддержка старых платформ — можно использовать polyfill (например, формат-библиотеки), иначе метод может быть недоступен."
+    },
+    {
+      "query": "Как сгруппировать данные по столбцу и посчитать сумму по каждой группе?",
+      "target_text_first": "SUM/AVG/MIN/MAX — агрегатные функции — Сумма, среднее, минимум и максимум по группе или всей таблице. Работают вместе с GROUP BY и HAVING. Пример: SELECT MIN(price), MAX(price), AVG(price) FROM products;",
+      "target_text_second": "Индекс по JSON полю — Ускоряет фильтры по извлечённому значению. Пример: CREATE INDEX idx_city ON profiles((data->>'city'));",
+      "target_text_third": "Подзапрос в SELECT — Позволяет вычислять агрегаты/значения для каждой строки внешнего запроса. Следите за производительностью коррелированных подзапросов. Пример: SELECT name,(SELECT COUNT(*) FROM orders o WHERE o.customer_id=c.id) AS orders_cnt FROM customers c;"
+    },
+    {
+      "query": "Чем отличается HAVING от WHERE?",
+      "target_text_first": "HAVING — фильтр по агрегатам — Применяет условия к результатам группировки (после GROUP BY). В отличие от WHERE, работает с агрегатами. Пример: SELECT customer_id FROM orders GROUP BY customer_id HAVING SUM(total) > 10000;",
+      "target_text_second": "Параметризация запросов — Данные отделяются от текста SQL — защита от инъекций. Пример: SELECT * FROM users WHERE email = ? AND pass_hash = ?;",
+      "target_text_third": "Регулярки в SQL — Проверка форматов и извлечение фрагментов (зависит от СУБД). Пример: SELECT * FROM users WHERE email ~ '^[\\w.+-]+@example\\.com$';"
+    },
+    {
+      "query": "Как посчитать среднее, минимум и максимум по полю?",
+      "target_text_first": "SUM/AVG/MIN/MAX — агрегатные функции — Сумма, среднее, минимум и максимум по группе или всей таблице. Работают вместе с GROUP BY и HAVING. Пример: SELECT MIN(price), MAX(price), AVG(price) FROM products;",
+      "target_text_second": "Индекс по JSON полю — Ускоряет фильтры по извлечённому значению. Пример: CREATE INDEX idx_city ON profiles((data->>'city'));",
+      "target_text_third": "JSON индекс выражения — Индекс по json‑полю ускоряет запросы. Пример: CREATE INDEX idx_payload_type ON events((payload->>'type'));"
+    },
+    {
+      "query": "Как добавить новую колонку в таблицу без потери данных?",
+      "target_text_first": "Чтобы вставить новую запись в таблицу, используется INSERT. Например: INSERT INTO cities SET name = 'Санкт-Петербург'. Эта команда добавляет запись в таблицу cities с полем name = 'Санкт-Петербург'.",
+      "target_text_second": "Подзапрос в FROM — временная таблица — Используйте подзапрос в FROM как производную таблицу с алиасом. Удобно для пошаговых вычислений. Пример: SELECT t.customer_id, t.month_sum FROM (SELECT customer_id, SUM(total) AS month_sum FROM orders GROUP BY customer_id) t;",
+      "target_text_third": "Для плавных эффектов при наведении можно добавить transition. Пример: a:hover { transition: color 0.3s ease; color: crimson; }"
+    },
+    {
+      "query": "Как переименовать столбец в существующей таблице?",
+      "target_text_first": "DEFAULT — значение по умолчанию — Заполняет столбец, если при INSERT значение не задано. Пример: ALTER TABLE orders ALTER COLUMN status SET DEFAULT 'new';",
+      "target_text_second": "ALTER TABLE ADD COLUMN — Добавляет новый столбец. Можно задать DEFAULT и NOT NULL с учётом блокировок. Пример: ALTER TABLE users ADD COLUMN phone VARCHAR(30);",
+      "target_text_third": "FULL OUTER JOIN — полное объединение — Возвращает строки, у которых есть совпадения в любой таблице, заполняя отсутствующие столбцы NULL. Пример: SELECT * FROM a FULL OUTER JOIN b ON a.key=b.key;"
+    },
+    {
+      "query": "Как удалить таблицу, если она больше не нужна?",
+      "target_text_first": "Подзапрос в FROM — временная таблица — Используйте подзапрос в FROM как производную таблицу с алиасом. Удобно для пошаговых вычислений. Пример: SELECT t.customer_id, t.month_sum FROM (SELECT customer_id, SUM(total) AS month_sum FROM orders GROUP BY customer_id) t;",
+      "target_text_second": "Что такое SQL-инъекция и почему это опасно. SQL-инъекция — это внедрение произвольного SQL-кода через входные данные, в результате чего злоумышленник может прочитать, изменить или удалить данные. Пример уязвимого кода (не делайте так): $res = mysqli_query($link, \"SELECT * FROM weather_log WHERE city_id = \" . $_GET['city_id']); — если в city_id передать \"-1 OR 1=1\", запрос вернёт все строки и может сломать логику приложения.",
+      "target_text_third": "Чтобы вставить новую запись в таблицу, используется INSERT. Например: INSERT INTO cities SET name = 'Санкт-Петербург'. Эта команда добавляет запись в таблицу cities с полем name = 'Санкт-Петербург'."
+    },
+    {
+      "query": "Что делает PRIMARY KEY и зачем он нужен?",
+      "target_text_first": "PRIMARY KEY — ключ — Гарантирует уникальность и используется в связях и индексах кластеризации. Пример: CREATE TABLE t (id INT PRIMARY KEY, name TEXT);",
+      "target_text_second": "Селектор a:active используется в момент клика по ссылке. Он позволяет показать пользователю, что ссылка нажата. Пример: a:active { color: orange; }",
+      "target_text_third": "Тег <br> используется тогда, когда нужен перенос строки внутри параграфа или другого элемента без создания нового абзаца. Например: <p>Первая строка<br>Вторая строка</p>. Он не создаёт отступов сверху-снизу как <p>."
+    },
+    {
+      "query": "Как работает FOREIGN KEY и что означает ON DELETE CASCADE?",
+      "target_text_first": "FOREIGN KEY — ссылка — Поддерживает ссылочную целостность и действия ON DELETE/UPDATE. Пример: ALTER TABLE orders ADD CONSTRAINT fk_c FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE CASCADE;",
+      "target_text_second": "ON UPDATE CASCADE — Обновляет дочерние ключи при изменении родителя. Пример: ALTER TABLE c ADD CONSTRAINT fk FOREIGN KEY(p) REFERENCES p(id) ON UPDATE CASCADE;",
+      "target_text_third": "ON DELETE SET NULL — Обнуляет ссылку при удалении родителя. Пример: ALTER TABLE c ADD CONSTRAINT fk FOREIGN KEY(p) REFERENCES p(id) ON DELETE SET NULL;"
+    },
+    {
+      "query": "Как задать значение по умолчанию для столбца?",
+      "target_text_first": "DEFAULT — значение по умолчанию — Заполняет столбец, если при INSERT значение не задано. Пример: ALTER TABLE orders ALTER COLUMN status SET DEFAULT 'new';",
+      "target_text_second": "Можно объединять несколько псевдоклассов, чтобы задать одинаковое поведение для разных состояний. Пример: a:hover, a:focus { color: green; }",
+      "target_text_third": "COALESCE — замена NULL — Возвращает первый не‑NULL аргумент. Удобно для подстановки значений по умолчанию и безопасных вычислений. Пример: SELECT name, COALESCE(nickname, name) AS display_name FROM users;"
+    },
+    {
+      "query": "Как создать индекс и для чего он нужен?",
+      "target_text_first": "Тег <br> используется тогда, когда нужен перенос строки внутри параграфа или другого элемента без создания нового абзаца. Например: <p>Первая строка<br>Вторая строка</p>. Он не создаёт отступов сверху-снизу как <p>.",
+      "target_text_second": "JSON индекс выражения — Индекс по json‑полю ускоряет запросы. Пример: CREATE INDEX idx_payload_type ON events((payload->>'type'));",
+      "target_text_third": "Composer — менеджер пакетов PHP. Composer позволяет автоматически устанавливать и обновлять библиотеки, управлять зависимостями проекта и следить за версиями. Для установки нужно создать файл composer.json и добавить зависимости: { \"require\": { \"monolog/monolog\": \"^3.0\" } }. Команда установки — composer install."
+    },
+    {
+      "query": "Чем отличается обычный индекс от уникального?",
+      "target_text_first": "JSON индекс выражения — Индекс по json‑полю ускоряет запросы. Пример: CREATE INDEX idx_payload_type ON events((payload->>'type'));",
+      "target_text_second": "Параметризация запросов — Данные отделяются от текста SQL — защита от инъекций. Пример: SELECT * FROM users WHERE email = ? AND pass_hash = ?;",
+      "target_text_third": "RIGHT JOIN — правая внешняя связь — Сохраняет все строки из правой таблицы. Применяется реже, чем LEFT JOIN — проще менять порядок таблиц. Пример: SELECT u.name, o.total FROM users u RIGHT JOIN orders o ON o.user_id=u.id;"
+    },
+    {
+      "query": "Когда стоит использовать составной индекс?",
+      "target_text_first": "Когда использовать dataset: 1) для передачи настроек компонентов (например, data-state=\"open\"); 2) для хранения идентификаторов или меток без видимости на странице; 3) для интеграции с JS-библиотеками и шаблонами. Однако не стоит хранить большие объёмы данных или чувствительную информацию — данные видны в HTML и легко читаются. :contentReference[oaicite:6]{index=6}",
+      "target_text_second": "COMPOSITE INDEX — составной — Порядок столбцов важен для использования индекса. Пример: CREATE INDEX idx_orders_c_d ON orders(customer_id, created_at);",
+      "target_text_third": "JSON индекс выражения — Индекс по json‑полю ускоряет запросы. Пример: CREATE INDEX idx_payload_type ON events((payload->>'type'));"
+    },
+    {
+      "query": "Что делает частичный индекс (partial index)?",
+      "target_text_first": "PARTIAL INDEX — частичный — Индексируется только подмножество строк, экономит место. Пример: CREATE INDEX idx_active_users ON users(email) WHERE active = true;",
+      "target_text_second": "JSON индекс выражения — Индекс по json‑полю ускоряет запросы. Пример: CREATE INDEX idx_payload_type ON events((payload->>'type'));",
+      "target_text_third": "Безопасный доступ: если индекс выходит за границы массива, метод at() возвращает undefined, а не бросает ошибку. Пример: const arr = [1,2,3]; console.log(arr.at(10)); // undefined. Это делает код читаемее и безопаснее при динамических массивах. :contentReference[oaicite:4]{index=4}"
+    },
+    {
+      "query": "Как удалить индекс, если он больше не нужен?",
+      "target_text_first": "Тег <br> используется тогда, когда нужен перенос строки внутри параграфа или другого элемента без создания нового абзаца. Например: <p>Первая строка<br>Вторая строка</p>. Он не создаёт отступов сверху-снизу как <p>.",
+      "target_text_second": "Контейнеры и блочные элементы: тег <div> создан для группировки и не должен использоваться просто для отступов или переноса строк внутри текста. Если вам нужен именно один перенос внутри абзаца — <br>; если абзац — <p>; если блок группировки — <div>.",
+      "target_text_third": "JSON индекс выражения — Индекс по json‑полю ускоряет запросы. Пример: CREATE INDEX idx_payload_type ON events((payload->>'type'));"
+    },
+    {
+      "query": "Что такое транзакции и как они обеспечивают целостность данных?",
+      "target_text_first": "Что такое библиотека в PHP. Библиотека — это набор готовых функций, классов или модулей, которые можно подключать к проекту для повторного использования. Например, библиотека для работы с PDF, API или базой данных. Подключение экономит время и повышает надёжность кода.",
+      "target_text_second": "BEGIN/COMMIT/ROLLBACK — транзакции — Группируют операции в атомарный блок для целостности данных. Пример: BEGIN; UPDATE a SET ...; COMMIT;",
+      "target_text_third": "Что такое SQL-инъекция и почему это опасно. SQL-инъекция — это внедрение произвольного SQL-кода через входные данные, в результате чего злоумышленник может прочитать, изменить или удалить данные. Пример уязвимого кода (не делайте так): $res = mysqli_query($link, \"SELECT * FROM weather_log WHERE city_id = \" . $_GET['city_id']); — если в city_id передать \"-1 OR 1=1\", запрос вернёт все строки и может сломать логику приложения."
+    },
+    {
+      "query": "Как выполнить несколько операций в одной транзакции?",
+      "target_text_first": "Приведение к целочисленному типу как простая защита. Для целочисленных параметров можно выполнить приведение типа в PHP: settype($city_id, 'integer'); или (int)$_GET['city_id']; Тогда вредоносные строки превратятся в 0, и инъекция по этой переменной станет невозможна. Однако такой подход применим только к числам, не к строкам.",
+      "target_text_second": "SELF JOIN — соединение с собой — Позволяет сравнивать строки внутри одной таблицы, например, для иерархий или поиска соседей. Пример: SELECT e.name, m.name AS manager FROM employees e LEFT JOIN employees m ON e.manager_id=m.id;",
+      "target_text_third": "Можно объединять несколько псевдоклассов, чтобы задать одинаковое поведение для разных состояний. Пример: a:hover, a:focus { color: green; }"
+    },
+    {
+      "query": "Что делает команда ROLLBACK?",
+      "target_text_first": "BEGIN/COMMIT/ROLLBACK — транзакции — Группируют операции в атомарный блок для целостности данных. Пример: BEGIN; UPDATE a SET ...; COMMIT;",
+      "target_text_second": "SAVEPOINT — частичный откат — Откат к сохранённой точке внутри транзакции. Пример: BEGIN; SAVEPOINT s1; UPDATE t SET v=1; ROLLBACK TO s1; COMMIT;",
+      "target_text_third": "Итоговая рекомендация: Вместо явно вычисляемого индекса с конца массива используйте at(), когда нужно получить один определённый элемент. Это делает код короче, понятнее и безопаснее."
+    },
+    {
+      "query": "Зачем нужны уровни изоляции транзакций?",
+      "target_text_first": "Уровни изоляции — READ COMMITTED/REPEATABLE READ/SERIALIZABLE задают видимость данных и блокировки. Пример: SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;",
+      "target_text_second": "WITH RECURSIVE — иерархии — Строит деревья: родитель‑потомок, пути и уровни. Пример: WITH RECURSIVE r AS (SELECT id,parent_id,1 lvl FROM n WHERE parent_id IS NULL UNION ALL SELECT n.id,n.parent_id,lvl+1 FROM n JOIN r ON n.parent_id=r.id) SELECT * FROM r;",
+      "target_text_third": "SELECT — выборка строк — Команда SELECT извлекает данные из таблиц. Укажите нужные столбцы или *. Часто используется вместе с WHERE, ORDER BY и LIMIT для фильтрации, сортировки и пагинации. Пример: SELECT id, name FROM users;"
+    },
+    {
+      "query": "Как заблокировать строки при выборке?",
+      "target_text_first": "Вывод: <br> — для принудительного переноса строки внутри существующего блока; <p> — для создания нового логического блока текста; <div> — для группировки и стилизации. Такой подход улучшает как визуальное оформление, так и семантику кода.",
+      "target_text_second": "Тег <br> используется тогда, когда нужен перенос строки внутри параграфа или другого элемента без создания нового абзаца. Например: <p>Первая строка<br>Вторая строка</p>. Он не создаёт отступов сверху-снизу как <p>.",
+      "target_text_third": "Создание собственной библиотеки. Любой разработчик может упаковать свой код как библиотеку: оформить composer.json, определить пространство имён (namespace) и опубликовать пакет на packagist.org. После этого библиотеку можно устанавливать как обычную зависимость."
+    },
+    {
+      "query": "Что такое представления (VIEW) и зачем они нужны?",
+      "target_text_first": "CREATE VIEW — представление — Сохраняет запрос для повторного использования и разграничения доступа. Пример: CREATE VIEW active_users AS SELECT * FROM users WHERE active=true;",
+      "target_text_second": "MATERIALIZED VIEW — кеш результата — Хранит материализованный результат запроса для ускорения аналитики. Пример: CREATE MATERIALIZED VIEW m AS SELECT date_trunc('month',ts) m, SUM(x) s FROM t GROUP BY 1;",
+      "target_text_third": "Что такое библиотека в PHP. Библиотека — это набор готовых функций, классов или модулей, которые можно подключать к проекту для повторного использования. Например, библиотека для работы с PDF, API или базой данных. Подключение экономит время и повышает надёжность кода."
+    },
+    {
+      "query": "Чем материализованное представление отличается от обычного?",
+      "target_text_first": "CREATE VIEW — представление — Сохраняет запрос для повторного использования и разграничения доступа. Пример: CREATE VIEW active_users AS SELECT * FROM users WHERE active=true;",
+      "target_text_second": "Параметризация запросов — Данные отделяются от текста SQL — защита от инъекций. Пример: SELECT * FROM users WHERE email = ? AND pass_hash = ?;",
+      "target_text_third": "RIGHT JOIN — правая внешняя связь — Сохраняет все строки из правой таблицы. Применяется реже, чем LEFT JOIN — проще менять порядок таблиц. Пример: SELECT u.name, o.total FROM users u RIGHT JOIN orders o ON o.user_id=u.id;"
+    },
+    {
+      "query": "Как нумеровать строки в выборке?",
+      "target_text_first": "Вывод: <br> — для принудительного переноса строки внутри существующего блока; <p> — для создания нового логического блока текста; <div> — для группировки и стилизации. Такой подход улучшает как визуальное оформление, так и семантику кода.",
+      "target_text_second": "Тег <br> используется тогда, когда нужен перенос строки внутри параграфа или другого элемента без создания нового абзаца. Например: <p>Первая строка<br>Вторая строка</p>. Он не создаёт отступов сверху-снизу как <p>.",
+      "target_text_third": "Создание собственной библиотеки. Любой разработчик может упаковать свой код как библиотеку: оформить composer.json, определить пространство имён (namespace) и опубликовать пакет на packagist.org. После этого библиотеку можно устанавливать как обычную зависимость."
+    },
+    {
+      "query": "Чем отличаются функции RANK и DENSE_RANK?",
+      "target_text_first": "RANK/DENSE_RANK — рейтинг — Ранжирует строки с учётом равных значений, DENSE_RANK не пропускает номера. Пример: SELECT id, RANK() OVER(ORDER BY total DESC) r FROM orders;",
+      "target_text_second": "RIGHT JOIN — правая внешняя связь — Сохраняет все строки из правой таблицы. Применяется реже, чем LEFT JOIN — проще менять порядок таблиц. Пример: SELECT u.name, o.total FROM users u RIGHT JOIN orders o ON o.user_id=u.id;",
+      "target_text_third": "Строковые функции — TRIM/LOWER — Нормализуют текст для сравнения и индексации. Пример: SELECT TRIM(LOWER(email)) FROM users;"
+    },
+    {
+      "query": "Как получить значение из предыдущей строки без JOIN?",
+      "target_text_first": "RIGHT JOIN — правая внешняя связь — Сохраняет все строки из правой таблицы. Применяется реже, чем LEFT JOIN — проще менять порядок таблиц. Пример: SELECT u.name, o.total FROM users u RIGHT JOIN orders o ON o.user_id=u.id;",
+      "target_text_second": "UPDATE FROM — по соответствию — Обновление на JOIN без подзапросов. Пример: UPDATE a SET v=b.v FROM b WHERE a.k=b.k;",
+      "target_text_third": "LEFT JOIN — левая внешняя связь — Сохраняет все строки из левой таблицы, даже если совпадений справа нет. Пустые поля заполняются NULL. Пример: SELECT u.name, o.total FROM users u LEFT JOIN orders o ON o.user_id=u.id;"
+    },
+    {
+      "query": "Как посчитать накопительную сумму по датам?",
+      "target_text_first": "Создание собственной библиотеки. Любой разработчик может упаковать свой код как библиотеку: оформить composer.json, определить пространство имён (namespace) и опубликовать пакет на packagist.org. После этого библиотеку можно устанавливать как обычную зависимость.",
+      "target_text_second": "Индекс по JSON полю — Ускоряет фильтры по извлечённому значению. Пример: CREATE INDEX idx_city ON profiles((data->>'city'));",
+      "target_text_third": "Приведение к целочисленному типу как простая защита. Для целочисленных параметров можно выполнить приведение типа в PHP: settype($city_id, 'integer'); или (int)$_GET['city_id']; Тогда вредоносные строки превратятся в 0, и инъекция по этой переменной станет невозможна. Однако такой подход применим только к числам, не к строкам."
+    },
+    {
+      "query": "Что делает функция NTILE?",
+      "target_text_first": "NTILE — квантили — Делит упорядоченные строки на N групп. Пример: SELECT id, NTILE(4) OVER(ORDER BY total) q FROM orders;",
+      "target_text_second": "Функция COUNT() позволяет подсчитывать количества строк, игнорируя значения NULL. Пример: SELECT COUNT(*) AS cnt FROM employees WHERE salary > 50000; Функция AVG() — вычисляет среднее значение по колонке. Пример: SELECT AVG(salary) FROM employees;",
+      "target_text_third": "Итоговая рекомендация: Вместо явно вычисляемого индекса с конца массива используйте at(), когда нужно получить один определённый элемент. Это делает код короче, понятнее и безопаснее."
+    },
+    {
+      "query": "Что такое CTE и зачем нужен WITH?",
+      "target_text_first": "WITH — CTE — Организует шаги запроса и повышает читаемость. Пример: WITH recent AS (SELECT * FROM t WHERE ts>=CURRENT_DATE-7) SELECT COUNT(*) FROM recent;",
+      "target_text_second": "WITH TIES — расширение LIMIT — Возвращает все строки, делящие крайнее значение сортировки. Пример: SELECT * FROM sales ORDER BY total DESC FETCH FIRST 10 ROWS WITH TIES;",
+      "target_text_third": "Что такое библиотека в PHP. Библиотека — это набор готовых функций, классов или модулей, которые можно подключать к проекту для повторного использования. Например, библиотека для работы с PDF, API или базой данных. Подключение экономит время и повышает надёжность кода."
+    },
+    {
+      "query": "Как работает рекурсивный CTE?",
+      "target_text_first": "WITH — CTE — Организует шаги запроса и повышает читаемость. Пример: WITH recent AS (SELECT * FROM t WHERE ts>=CURRENT_DATE-7) SELECT COUNT(*) FROM recent;",
+      "target_text_second": "Поддержка браузеров: line-clamp работает через сочетание display:-webkit-box, -webkit-line-clamp и -webkit-box-orient. Это решение работает в современных WebKit-бразуерах и требует префиксов для кросс-браузерности. В не-WebKit-браузерах fallback-ом может быть overflow: hidden + max-height.",
+      "target_text_third": "BETWEEN — диапазоны — Упрощает проверку диапазона значений, включая границы. Работает с числами, датами и временем. Пример: SELECT * FROM sales WHERE amount BETWEEN 1000 AND 5000;"
+    },
+    {
+      "query": "Как вставить сразу несколько строк одним запросом?",
+      "target_text_first": "INSERT множественных строк — Вставляет несколько значений одним запросом, снижая накладные расходы. Пример: INSERT INTO tags(name) VALUES ('sql'),('db'),('index');",
+      "target_text_second": "Принцип атаки на примере параметра city_id. Если ID подставляется в строку запроса напрямую, пользователь может вставить логическое выражение, например \"-1 OR 1=1\". Тогда запрос SELECT * FROM weather_log WHERE city_id = -1 OR 1=1 вернёт все записи. Вывод: никогда не подставляйте данные пользователя в SQL «как есть».",
+      "target_text_third": "При выборе данных из таблицы используется SELECT. Можно выбрать конкретные столбцы или всё сразу с помощью *. Пример: SELECT id, name FROM cities WHERE active = 1;"
+    },
+    {
+      "query": "Как вставить результат другого запроса в таблицу?",
+      "target_text_first": "Чтобы вставить новую запись в таблицу, используется INSERT. Например: INSERT INTO cities SET name = 'Санкт-Петербург'. Эта команда добавляет запись в таблицу cities с полем name = 'Санкт-Петербург'.",
+      "target_text_second": "INSERT … SELECT — Загружает результат выборки в таблицу — удобно для витрин. Пример: INSERT INTO sales_month(month,total) SELECT date_trunc('month',created_at), SUM(total) FROM orders GROUP BY 1;",
+      "target_text_third": "Принцип атаки на примере параметра city_id. Если ID подставляется в строку запроса напрямую, пользователь может вставить логическое выражение, например \"-1 OR 1=1\". Тогда запрос SELECT * FROM weather_log WHERE city_id = -1 OR 1=1 вернёт все записи. Вывод: никогда не подставляйте данные пользователя в SQL «как есть»."
+    },
+    {
+      "query": "Что делает MERGE или UPSERT?",
+      "target_text_first": "MERGE/UPSERT — Вставка или обновление при конфликте ключа в одном выражении. Пример: MERGE INTO t USING s ON (t.k=s.k) WHEN MATCHED THEN UPDATE SET v=s.v WHEN NOT MATCHED THEN INSERT(k,v) VALUES(s.k,s.v);",
+      "target_text_second": "Что такое библиотека в PHP. Библиотека — это набор готовых функций, классов или модулей, которые можно подключать к проекту для повторного использования. Например, библиотека для работы с PDF, API или базой данных. Подключение экономит время и повышает надёжность кода.",
+      "target_text_third": "Итоговая рекомендация: Вместо явно вычисляемого индекса с конца массива используйте at(), когда нужно получить один определённый элемент. Это делает код короче, понятнее и безопаснее."
+    },
+    {
+      "query": "Как удалить данные старше определённой даты?",
+      "target_text_first": "Что такое SQL-инъекция и почему это опасно. SQL-инъекция — это внедрение произвольного SQL-кода через входные данные, в результате чего злоумышленник может прочитать, изменить или удалить данные. Пример уязвимого кода (не делайте так): $res = mysqli_query($link, \"SELECT * FROM weather_log WHERE city_id = \" . $_GET['city_id']); — если в city_id передать \"-1 OR 1=1\", запрос вернёт все строки и может сломать логику приложения.",
+      "target_text_second": "EXTRACT — части даты — Извлекает год/месяц/день и др. для группировок и фильтров. Пример: SELECT EXTRACT(YEAR FROM created_at) y, COUNT(*) FROM orders GROUP BY y;",
+      "target_text_third": "Практический совет: вместо отображения абсолютной даты (например, «2025-10-05»), отображайте относительный формат — «5 дней назад» — с использованием Intl.RelativeTimeFormat и вычисленной разницы. Это улучшает UX, особенно в новостных лентах, чатах и соцсетях."
+    },
+    {
+      "query": "Чем TRUNCATE отличается от DELETE?",
+      "target_text_first": "TRUNCATE — очистка — Быстро удаляет все строки таблицы без построчного журнала. Пример: TRUNCATE TABLE staging;",
+      "target_text_second": "DELETE USING — по соответствию — Удаление на основе другой таблицы. Пример: DELETE FROM a USING b WHERE a.k=b.k;",
+      "target_text_third": "DELETE с фильтром — Удаляйте по ключу/диапазону; заключайте в транзакцию. Пример: DELETE FROM sessions WHERE last_seen < CURRENT_DATE - INTERVAL '30 days';"
+    },
+    {
+      "query": "Что такое типы данных и зачем они нужны в SQL?",
+      "target_text_first": "Что такое библиотека в PHP. Библиотека — это набор готовых функций, классов или модулей, которые можно подключать к проекту для повторного использования. Например, библиотека для работы с PDF, API или базой данных. Подключение экономит время и повышает надёжность кода.",
+      "target_text_second": "Что такое SQL-инъекция и почему это опасно. SQL-инъекция — это внедрение произвольного SQL-кода через входные данные, в результате чего злоумышленник может прочитать, изменить или удалить данные. Пример уязвимого кода (не делайте так): $res = mysqli_query($link, \"SELECT * FROM weather_log WHERE city_id = \" . $_GET['city_id']); — если в city_id передать \"-1 OR 1=1\", запрос вернёт все строки и может сломать логику приложения.",
+      "target_text_third": "Типы данных — обзор — Числа, строки, логика, дата/время, бинарные, JSON/XML/гео. Пример: CREATE TABLE t (n NUMERIC(12,2), dt TIMESTAMP, j JSON);"
+    },
+    {
+      "query": "Как извлечь год из даты?",
+      "target_text_first": "EXTRACT — части даты — Извлекает год/месяц/день и др. для группировок и фильтров. Пример: SELECT EXTRACT(YEAR FROM created_at) y, COUNT(*) FROM orders GROUP BY y;",
+      "target_text_second": "Практический совет: вместо отображения абсолютной даты (например, «2025-10-05»), отображайте относительный формат — «5 дней назад» — с использованием Intl.RelativeTimeFormat и вычисленной разницы. Это улучшает UX, особенно в новостных лентах, чатах и соцсетях.",
+      "target_text_third": "Если индекс (число) выходит за рамки обычных единиц (например, >52 недели), вы можете использовать более крупную единицу — 'year'. Пример: rtf.format(-18, 'month'); // «−18 месяцев»; можно заменить на rtf.format(-1, 'year'); // «год назад». Это улучшит читаемость."
+    },
+    {
+      "query": "Как округлить дату до начала месяца?",
+      "target_text_first": "Автоматическое округление и выбор подходящей единицы времени лежит на разработчике: Intl.RelativeTimeFormat лишь форматирует результат. Например, чтобы получить «2 месяца назад», нужно вычислить разницу в миллисекундах, выбрать единицу 'month' и вызвать format. Без этого может быть «−62 дня» вместо «2 месяца».",
+      "target_text_second": "DEFERRABLE ограничения — Можно откладывать проверку до COMMIT. Пример: ALTER TABLE t ADD CONSTRAINT fk DEFERRABLE INITIALLY DEFERRED;",
+      "target_text_third": "FOR UPDATE — блокировка строк — Блокирует выбранные строки до конца транзакции. Пример: SELECT * FROM jobs WHERE status='new' FOR UPDATE;"
+    },
+    {
+      "query": "Как сложить дату с интервалом времени?",
+      "target_text_first": "SUM OVER — накопительные итоги — Кумулятивные суммы по времени или ключу. Пример: SELECT d, SUM(x) OVER(ORDER BY d) run_sum FROM metrics;",
+      "target_text_second": "Интервалы — арифметика времени — Прибавляйте/вычитайте интервалы для напоминаний и SLA. Пример: SELECT NOW() + INTERVAL '15 minutes';",
+      "target_text_third": "DATE_TRUNC — округление времени — Обрезает время до границы периода: день/неделя/месяц. Пример: SELECT date_trunc('month', created_at) m, SUM(total) FROM orders GROUP BY m;"
+    },
+    {
+      "query": "Как обрезать пробелы и привести текст к нижнему регистру?",
+      "target_text_first": "Свойство line-clamp позволяет обрезать текст после указанного количества строк и добавить многоточие. Например: .text { display: -webkit-box;   -webkit-line-clamp: 3;   -webkit-box-orient: vertical; overflow: hidden; } — ограничивает текст тремя строками.",
+      "target_text_second": "Практика: если вставляется стих или текст с особыми строками, можно использовать <br> внутри параграфа: <p>Рифма одна,<br>Рифма две.</p>. Но если это обычный текст с логическим завершением — делите его на параграфы: <p>Текст 1</p><p>Текст 2</p>.",
+      "target_text_third": "LIKE — шаблонный поиск — Сравнивает строку по шаблону с % и _. Для нечувствительного к регистру поиска используйте функции приведения регистра. Пример: SELECT * FROM users WHERE email LIKE '%@example.com';"
+    },
+    {
+      "query": "Можно ли использовать регулярные выражения в SQL?",
+      "target_text_first": "Предпочтительный способ защиты от SQL-инъекций — подготовленные выражения (prepared statements). Пример: $stmt = $mysqli->prepare(\"SELECT * FROM users WHERE id = ?\"); $stmt->bind_param('i',$id);",
+      "target_text_second": "Подготовленные выражения (prepared statements) — надёжная защита. Сначала отправляется шаблон запроса с плейсхолдером: $sql = \"SELECT * FROM cities WHERE name = ?\"; $stmt = mysqli_prepare($link, $sql); Затем параметры привязываются mysqli_stmt_bind_param($stmt, 's', $_GET['search']); и отправляются отдельно: привязанные параметры сервер экранирует автоматически и они не влияют на план запроса.",
+      "target_text_third": "ORDER BY — сортировка — Сортирует результат по одному или нескольким столбцам в порядке ASC или DESC. Может использовать выражения и позиционные номера в списке SELECT. Пример: SELECT name, age FROM users ORDER BY age DESC, name ASC;"
+    },
+    {
+      "query": "Как хранить JSON в SQL и обращаться к его полям?",
+      "target_text_first": "JSON тип и доступ к полям — Храните документы и извлекайте поля функциями SQL. Пример: SELECT data->>'city' AS city FROM profiles;",
+      "target_text_second": "JSON индекс выражения — Индекс по json‑полю ускоряет запросы. Пример: CREATE INDEX idx_payload_type ON events((payload->>'type'));",
+      "target_text_third": "Создание собственной библиотеки. Любой разработчик может упаковать свой код как библиотеку: оформить composer.json, определить пространство имён (namespace) и опубликовать пакет на packagist.org. После этого библиотеку можно устанавливать как обычную зависимость."
+    },
+    {
+      "query": "Как построить JSON-объект прямо в запросе?",
+      "target_text_first": "Построение JSON — Формируйте объекты для API прямо в запросе. Пример: SELECT json_build_object('id', id, 'name', name) FROM users;",
+      "target_text_second": "Комментарии в схеме — Документируйте объект прямо в БД. Пример: COMMENT ON TABLE users IS 'Справочник пользователей';",
+      "target_text_third": "JSON индекс выражения — Индекс по json‑полю ускоряет запросы. Пример: CREATE INDEX idx_payload_type ON events((payload->>'type'));"
+    },
+    {
+      "query": "Как собрать массив JSON из строк таблицы?",
+      "target_text_first": "JSON агрегаты — Собирайте массивы и коллекции из строк. Пример: SELECT json_agg(name) FROM products WHERE category='books';",
+      "target_text_second": "При выборе данных из таблицы используется SELECT. Можно выбрать конкретные столбцы или всё сразу с помощью *. Пример: SELECT id, name FROM cities WHERE active = 1;",
+      "target_text_third": "JSON индекс выражения — Индекс по json‑полю ускоряет запросы. Пример: CREATE INDEX idx_payload_type ON events((payload->>'type'));"
+    },
+    {
+      "query": "Как создать индекс по JSON-полю?",
+      "target_text_first": "JSON индекс выражения — Индекс по json‑полю ускоряет запросы. Пример: CREATE INDEX idx_payload_type ON events((payload->>'type'));",
+      "target_text_second": "Индекс по JSON полю — Ускоряет фильтры по извлечённому значению. Пример: CREATE INDEX idx_city ON profiles((data->>'city'));",
+      "target_text_third": "Composer — менеджер пакетов PHP. Composer позволяет автоматически устанавливать и обновлять библиотеки, управлять зависимостями проекта и следить за версиями. Для установки нужно создать файл composer.json и добавить зависимости: { \"require\": { \"monolog/monolog\": \"^3.0\" } }. Команда установки — composer install."
+    },
+    {
+      "query": "Что такое параметризация запросов и зачем она нужна?",
+      "target_text_first": "Параметризация запросов — Данные отделяются от текста SQL — защита от инъекций. Пример: SELECT * FROM users WHERE email = ? AND pass_hash = ?;",
+      "target_text_second": "Что такое библиотека в PHP. Библиотека — это набор готовых функций, классов или модулей, которые можно подключать к проекту для повторного использования. Например, библиотека для работы с PDF, API или базой данных. Подключение экономит время и повышает надёжность кода.",
+      "target_text_third": "Что такое SQL-инъекция и почему это опасно. SQL-инъекция — это внедрение произвольного SQL-кода через входные данные, в результате чего злоумышленник может прочитать, изменить или удалить данные. Пример уязвимого кода (не делайте так): $res = mysqli_query($link, \"SELECT * FROM weather_log WHERE city_id = \" . $_GET['city_id']); — если в city_id передать \"-1 OR 1=1\", запрос вернёт все строки и может сломать логику приложения."
+    },
+    {
+      "query": "Как защититься от SQL-инъекций в PHP?",
+      "target_text_first": "Параметризация запросов — Данные отделяются от текста SQL — защита от инъекций. Пример: SELECT * FROM users WHERE email = ? AND pass_hash = ?;",
+      "target_text_second": "Предпочтительный способ защиты от SQL-инъекций — подготовленные выражения (prepared statements). Пример: $stmt = $mysqli->prepare(\"SELECT * FROM users WHERE id = ?\"); $stmt->bind_param('i',$id);",
+      "target_text_third": "Краткие рекомендации по защите от SQL-инъекций. 1) Отделяйте данные от кода — используйте prepared statements. 2) Для чисел приводите типы (int). 3) Для строк применяйте mysqli_real_escape_string, если prepared statements невозможны. 4) Всегда валидируйте и ограничивайте пользовательские данные и избегайте динамической подстановки необработанных параметров в SQL."
+    },
+    {
+      "query": "Что делает GRANT и REVOKE?",
+      "target_text_first": "GRANT/REVOKE — права — Назначайте и отзывайте доступ к объектам БД. Пример: GRANT SELECT ON TABLE public.users TO analyst;",
+      "target_text_second": "Роли и пользователи — Группируйте права в роли и назначайте их пользователям. Пример: CREATE ROLE reporter; GRANT reporter TO alice;",
+      "target_text_third": "Итоговая рекомендация: Вместо явно вычисляемого индекса с конца массива используйте at(), когда нужно получить один определённый элемент. Это делает код короче, понятнее и безопаснее."
+    },
+    {
+      "query": "Как назначить пользователю роль в базе данных?",
+      "target_text_first": "Селектор a:active используется в момент клика по ссылке. Он позволяет показать пользователю, что ссылка нажата. Пример: a:active { color: orange; }",
+      "target_text_second": "ROW LEVEL SECURITY — политики — Ограничивают видимость строк пользователю. Пример: ALTER TABLE docs ENABLE ROW LEVEL SECURITY;",
+      "target_text_third": "SQL или Structured Query Language — язык, предназначенный для управления данными в реляционных СУБД. Он используется для добавления, чтения, обновления и удаления данных, а также для создания и изменения структуры баз данных. Пример: SELECT * FROM cities;"
+    },
+    {
+      "query": "Что такое Row Level Security и как она работает?",
+      "target_text_first": "Row Level Security — Ограничивает видимость строк политиками безопасности. Пример: ALTER TABLE docs ENABLE ROW LEVEL SECURITY;",
+      "target_text_second": "ROW LEVEL SECURITY — политики — Ограничивают видимость строк пользователю. Пример: ALTER TABLE docs ENABLE ROW LEVEL SECURITY;",
+      "target_text_third": "Что такое библиотека в PHP. Библиотека — это набор готовых функций, классов или модулей, которые можно подключать к проекту для повторного использования. Например, библиотека для работы с PDF, API или базой данных. Подключение экономит время и повышает надёжность кода."
+    },
+    {
+      "query": "Как посмотреть план выполнения запроса?",
+      "target_text_first": "EXPLAIN — план запроса — Понимание индексов, соединений и затрат — основа тюнинга. Пример: EXPLAIN SELECT * FROM orders WHERE customer_id=42;",
+      "target_text_second": "Подготовленные выражения (prepared statements) — надёжная защита. Сначала отправляется шаблон запроса с плейсхолдером: $sql = \"SELECT * FROM cities WHERE name = ?\"; $stmt = mysqli_prepare($link, $sql); Затем параметры привязываются mysqli_stmt_bind_param($stmt, 's', $_GET['search']); и отправляются отдельно: привязанные параметры сервер экранирует автоматически и они не влияют на план запроса.",
+      "target_text_third": "Работа с результатом подготовленного запроса. После выполнения подготовленного выражения можно получить результат через mysqli_stmt_get_result($stmt); и читать строки с помощью mysqli_fetch_assoc($res). Это даёт тот же удобный API, что и обычный mysqli_query, но с дополнительной безопасностью."
+    },
+    {
+      "query": "Что делает команда ANALYZE?",
+      "target_text_first": "ANALYZE — статистика — Обновляйте статистику для точных планов оптимизатора. Пример: ANALYZE orders;",
+      "target_text_second": "EXPLAIN ANALYZE — замер — Показывает фактические времена и строки. Пример: EXPLAIN ANALYZE SELECT * FROM big WHERE flag;",
+      "target_text_third": "Итоговая рекомендация: Вместо явно вычисляемого индекса с конца массива используйте at(), когда нужно получить один определённый элемент. Это делает код короче, понятнее и безопаснее."
+    },
+    {
+      "query": "Что такое партиционирование таблиц и когда оно нужно?",
+      "target_text_first": "Когда метод at() особенно полезен: если нужно быстро получить элемент с конца массива, когда длина массива неизвестна или когда код должен быть лаконичным. Пример: function last(arr) { return arr.at(-1); } const logins = getLogins(); console.log(last(logins));",
+      "target_text_second": "Что такое библиотека в PHP. Библиотека — это набор готовых функций, классов или модулей, которые можно подключать к проекту для повторного использования. Например, библиотека для работы с PDF, API или базой данных. Подключение экономит время и повышает надёжность кода.",
+      "target_text_third": "Итоговая рекомендация: Вместо явно вычисляемого индекса с конца массива используйте at(), когда нужно получить один определённый элемент. Это делает код короче, понятнее и безопаснее."
+    },
+    {
+      "query": "Как перестроить индекс без удаления таблицы?",
+      "target_text_first": "JSON индекс выражения — Индекс по json‑полю ускоряет запросы. Пример: CREATE INDEX idx_payload_type ON events((payload->>'type'));",
+      "target_text_second": "TRUNCATE — очистка — Быстро удаляет все строки таблицы без построчного журнала. Пример: TRUNCATE TABLE staging;",
+      "target_text_third": "SQL или Structured Query Language — язык, предназначенный для управления данными в реляционных СУБД. Он используется для добавления, чтения, обновления и удаления данных, а также для создания и изменения структуры баз данных. Пример: SELECT * FROM cities;"
+    },
+    {
+      "query": "Что делает ROLLUP и чем он полезен?",
+      "target_text_first": "ROLLUP — итоги по иерархии — Добавляет промежуточные итоги по уровням группировки. Пример: SELECT country, region, SUM(total) FROM sales GROUP BY ROLLUP (country, region);",
+      "target_text_second": "Селектор a:active используется в момент клика по ссылке. Он позволяет показать пользователю, что ссылка нажата. Пример: a:active { color: orange; }",
+      "target_text_third": "Итоговая рекомендация: Вместо явно вычисляемого индекса с конца массива используйте at(), когда нужно получить один определённый элемент. Это делает код короче, понятнее и безопаснее."
+    },
+    {
+      "query": "Что делает CUBE при группировке?",
+      "target_text_first": "CUBE — многомерные итоги — Строит все комбинации группировок (OLAP). Пример: SELECT product, channel, SUM(total) FROM sales GROUP BY CUBE (product, channel);",
+      "target_text_second": "В контексте работы с массивами часто встречаются «задиры» при использовании индексов. at() снижает риск таких ошибок: вместо arr[arr.length-1-i] можно просто arr.at(-1-i). Это делает код менее склонным к ошибкам.",
+      "target_text_third": "Безопасный доступ: если индекс выходит за границы массива, метод at() возвращает undefined, а не бросает ошибку. Пример: const arr = [1,2,3]; console.log(arr.at(10)); // undefined. Это делает код читаемее и безопаснее при динамических массивах. :contentReference[oaicite:4]{index=4}"
+    },
+    {
+      "query": "Когда использовать GROUPING SETS?",
+      "target_text_first": "GROUPING SETS — наборы группировок — Задаёт конкретные наборы вместо нескольких UNION. Пример: SELECT region, product, SUM(total) FROM sales GROUP BY GROUPING SETS ((region),(product),());",
+      "target_text_second": "Когда метод at() особенно полезен: если нужно быстро получить элемент с конца массива, когда длина массива неизвестна или когда код должен быть лаконичным. Пример: function last(arr) { return arr.at(-1); } const logins = getLogins(); console.log(last(logins));",
+      "target_text_third": "Когда использовать dataset: 1) для передачи настроек компонентов (например, data-state=\"open\"); 2) для хранения идентификаторов или меток без видимости на странице; 3) для интеграции с JS-библиотеками и шаблонами. Однако не стоит хранить большие объёмы данных или чувствительную информацию — данные видны в HTML и легко читаются. :contentReference[oaicite:6]{index=6}"
+    },
+    {
+      "query": "Что такое keyset pagination и зачем она нужна?",
+      "target_text_first": "Keyset pagination — без OFFSET — Постраничный вывод без пересканирования и дыр при вставках. Пример: SELECT * FROM posts WHERE id < :last_id ORDER BY id DESC LIMIT 20;",
+      "target_text_second": "Что такое библиотека в PHP. Библиотека — это набор готовых функций, классов или модулей, которые можно подключать к проекту для повторного использования. Например, библиотека для работы с PDF, API или базой данных. Подключение экономит время и повышает надёжность кода.",
+      "target_text_third": "Что такое SQL-инъекция и почему это опасно. SQL-инъекция — это внедрение произвольного SQL-кода через входные данные, в результате чего злоумышленник может прочитать, изменить или удалить данные. Пример уязвимого кода (не делайте так): $res = mysqli_query($link, \"SELECT * FROM weather_log WHERE city_id = \" . $_GET['city_id']); — если в city_id передать \"-1 OR 1=1\", запрос вернёт все строки и может сломать логику приложения."
+    },
+    {
+      "query": "Как найти строки, отсутствующие в другой таблице?",
+      "target_text_first": "FULL OUTER JOIN — полное объединение — Возвращает строки, у которых есть совпадения в любой таблице, заполняя отсутствующие столбцы NULL. Пример: SELECT * FROM a FULL OUTER JOIN b ON a.key=b.key;",
+      "target_text_second": "DELETE USING — по соответствию — Удаление на основе другой таблицы. Пример: DELETE FROM a USING b WHERE a.k=b.k;",
+      "target_text_third": "SUM/AVG/MIN/MAX — агрегатные функции — Сумма, среднее, минимум и максимум по группе или всей таблице. Работают вместе с GROUP BY и HAVING. Пример: SELECT MIN(price), MAX(price), AVG(price) FROM products;"
+    },
+    {
+      "query": "Как обновлять записи пакетами (batch update)?",
+      "target_text_first": "UPDATE FROM — по соответствию — Обновление на JOIN без подзапросов. Пример: UPDATE a SET v=b.v FROM b WHERE a.k=b.k;",
+      "target_text_second": "FOR UPDATE — блокировка строк — Блокирует выбранные строки до конца транзакции. Пример: SELECT * FROM jobs WHERE status='new' FOR UPDATE;",
+      "target_text_third": "Принцип атаки на примере параметра city_id. Если ID подставляется в строку запроса напрямую, пользователь может вставить логическое выражение, например \"-1 OR 1=1\". Тогда запрос SELECT * FROM weather_log WHERE city_id = -1 OR 1=1 вернёт все записи. Вывод: никогда не подставляйте данные пользователя в SQL «как есть»."
+    },
+    {
+      "query": "Что такое GENERATED COLUMNS?",
+      "target_text_first": "GENERATED COLUMNS — вычисляемые — Хранят производные значения без триггеров. Пример: ALTER TABLE orders ADD COLUMN total_with_tax NUMERIC GENERATED ALWAYS AS (subtotal*1.2);",
+      "target_text_second": "IDENTITY/GENERATED — авто‑ID — Современная альтернатива последовательностям. Пример: CREATE TABLE t (id INT GENERATED BY DEFAULT AS IDENTITY, name TEXT);",
+      "target_text_third": "Что такое библиотека в PHP. Библиотека — это набор готовых функций, классов или модулей, которые можно подключать к проекту для повторного использования. Например, библиотека для работы с PDF, API или базой данных. Подключение экономит время и повышает надёжность кода."
+    },
+    {
+      "query": "Как работает EXPLAIN ANALYZE?",
+      "target_text_first": "EXPLAIN ANALYZE — замер — Показывает фактические времена и строки. Пример: EXPLAIN ANALYZE SELECT * FROM big WHERE flag;",
+      "target_text_second": "ANALYZE — статистика — Обновляйте статистику для точных планов оптимизатора. Пример: ANALYZE orders;",
+      "target_text_third": "EXPLAIN — план запроса — Понимание индексов, соединений и затрат — основа тюнинга. Пример: EXPLAIN SELECT * FROM orders WHERE customer_id=42;"
+    },
+    {
+      "query": "Что такое полнотекстовый поиск в SQL?",
+      "target_text_first": "Полнотекстовый поиск — Поиск по токенам с ранжированием и морфологией. Пример: SELECT * FROM docs WHERE to_tsvector(body) @@ plainto_tsquery('sql');",
+      "target_text_second": "Что такое SQL-инъекция и почему это опасно. SQL-инъекция — это внедрение произвольного SQL-кода через входные данные, в результате чего злоумышленник может прочитать, изменить или удалить данные. Пример уязвимого кода (не делайте так): $res = mysqli_query($link, \"SELECT * FROM weather_log WHERE city_id = \" . $_GET['city_id']); — если в city_id передать \"-1 OR 1=1\", запрос вернёт все строки и может сломать логику приложения.",
+      "target_text_third": "Что такое библиотека в PHP. Библиотека — это набор готовых функций, классов или модулей, которые можно подключать к проекту для повторного использования. Например, библиотека для работы с PDF, API или базой данных. Подключение экономит время и повышает надёжность кода."
+    },
+    {
+      "query": "Как развернуть строки в столбцы (pivot)?",
+      "target_text_first": "PIVOT/UNPIVOT — сводные — Разворачивают строки в столбцы и обратно. Пример: -- синтаксис зависит от СУБД; используйте SUM(CASE ...)",
+      "target_text_second": "GROUP BY — группировка — Собирает строки в группы для агрегирования (COUNT, SUM и др.). Все неагрегируемые столбцы должны присутствовать в GROUP BY. Пример: SELECT customer_id, SUM(total) AS revenue FROM orders GROUP BY customer_id;",
+      "target_text_third": "FULL OUTER JOIN — полное объединение — Возвращает строки, у которых есть совпадения в любой таблице, заполняя отсутствующие столбцы NULL. Пример: SELECT * FROM a FULL OUTER JOIN b ON a.key=b.key;"
+    },
+    {
+      "query": "Что делает WITH TIES при выборке?",
+      "target_text_first": "WITH TIES — расширение LIMIT — Возвращает все строки, делящие крайнее значение сортировки. Пример: SELECT * FROM sales ORDER BY total DESC FETCH FIRST 10 ROWS WITH TIES;",
+      "target_text_second": "WITH — CTE — Организует шаги запроса и повышает читаемость. Пример: WITH recent AS (SELECT * FROM t WHERE ts>=CURRENT_DATE-7) SELECT COUNT(*) FROM recent;",
+      "target_text_third": "WITH RECURSIVE — иерархии — Строит деревья: родитель‑потомок, пути и уровни. Пример: WITH RECURSIVE r AS (SELECT id,parent_id,1 lvl FROM n WHERE parent_id IS NULL UNION ALL SELECT n.id,n.parent_id,lvl+1 FROM n JOIN r ON n.parent_id=r.id) SELECT * FROM r;"
+    },
+    {
+      "query": "Как фильтровать строки по результату оконной функции?",
+      "target_text_first": "IN — выбор из списка — Проверяет принадлежность значения набору констант или результату подзапроса. Снижает громоздкость длинных OR. Пример: SELECT * FROM products WHERE category IN ('book','toy','game');",
+      "target_text_second": "LIKE — шаблонный поиск — Сравнивает строку по шаблону с % и _. Для нечувствительного к регистру поиска используйте функции приведения регистра. Пример: SELECT * FROM users WHERE email LIKE '%@example.com';",
+      "target_text_third": "Приведение к целочисленному типу как простая защита. Для целочисленных параметров можно выполнить приведение типа в PHP: settype($city_id, 'integer'); или (int)$_GET['city_id']; Тогда вредоносные строки превратятся в 0, и инъекция по этой переменной станет невозможна. Однако такой подход применим только к числам, не к строкам."
+    },
+    {
+      "query": "Как удалить строки, совпадающие по условию с другой таблицей?",
+      "target_text_first": "DELETE USING — по соответствию — Удаление на основе другой таблицы. Пример: DELETE FROM a USING b WHERE a.k=b.k;",
+      "target_text_second": "INNER JOIN — пересечение — Возвращает строки с совпадениями по условию соединения. Базовый тип JOIN для объединения связанных таблиц. Пример: SELECT u.name, o.total FROM users u INNER JOIN orders o ON o.user_id=u.id;",
+      "target_text_third": "Что такое SQL-инъекция и почему это опасно. SQL-инъекция — это внедрение произвольного SQL-кода через входные данные, в результате чего злоумышленник может прочитать, изменить или удалить данные. Пример уязвимого кода (не делайте так): $res = mysqli_query($link, \"SELECT * FROM weather_log WHERE city_id = \" . $_GET['city_id']); — если в city_id передать \"-1 OR 1=1\", запрос вернёт все строки и может сломать логику приложения."
+    },
+    {
+      "query": "Как обновить данные на основе другой таблицы?",
+      "target_text_first": "DELETE USING — по соответствию — Удаление на основе другой таблицы. Пример: DELETE FROM a USING b WHERE a.k=b.k;",
+      "target_text_second": "Реляционная СУБД — система управления базами данных, ориентированная на таблицы и связи между ними. Пример создания таблицы в MySQL: CREATE TABLE users (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(100));",
+      "target_text_third": "Принцип атаки на примере параметра city_id. Если ID подставляется в строку запроса напрямую, пользователь может вставить логическое выражение, например \"-1 OR 1=1\". Тогда запрос SELECT * FROM weather_log WHERE city_id = -1 OR 1=1 вернёт все записи. Вывод: никогда не подставляйте данные пользователя в SQL «как есть»."
+    },
+    {
+      "query": "Что делает курсор и зачем он нужен?",
+      "target_text_first": "Селектор a:active используется в момент клика по ссылке. Он позволяет показать пользователю, что ссылка нажата. Пример: a:active { color: orange; }",
+      "target_text_second": "Тег <br> используется тогда, когда нужен перенос строки внутри параграфа или другого элемента без создания нового абзаца. Например: <p>Первая строка<br>Вторая строка</p>. Он не создаёт отступов сверху-снизу как <p>.",
+      "target_text_third": "Итоговая рекомендация: Вместо явно вычисляемого индекса с конца массива используйте at(), когда нужно получить один определённый элемент. Это делает код короче, понятнее и безопаснее."
+    },
+    {
+      "query": "Как создавать временные таблицы?",
+      "target_text_first": "Реляционная СУБД — система управления базами данных, ориентированная на таблицы и связи между ними. Пример создания таблицы в MySQL: CREATE TABLE users (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(100));",
+      "target_text_second": "Создание собственной библиотеки. Любой разработчик может упаковать свой код как библиотеку: оформить composer.json, определить пространство имён (namespace) и опубликовать пакет на packagist.org. После этого библиотеку можно устанавливать как обычную зависимость.",
+      "target_text_third": "DELETE USING — по соответствию — Удаление на основе другой таблицы. Пример: DELETE FROM a USING b WHERE a.k=b.k;"
+    },
+    {
+      "query": "Как добавить комментарий к таблице в схеме?",
+      "target_text_first": "Комментарии в схеме — Документируйте объект прямо в БД. Пример: COMMENT ON TABLE users IS 'Справочник пользователей';",
+      "target_text_second": "Для плавных эффектов при наведении можно добавить transition. Пример: a:hover { transition: color 0.3s ease; color: crimson; }",
+      "target_text_third": "FULL OUTER JOIN — полное объединение — Возвращает строки, у которых есть совпадения в любой таблице, заполняя отсутствующие столбцы NULL. Пример: SELECT * FROM a FULL OUTER JOIN b ON a.key=b.key;"
+    },
+    {
+      "query": "Зачем нужны ограничения DEFERRABLE?",
+      "target_text_first": "DEFERRABLE ограничения — Можно откладывать проверку до COMMIT. Пример: ALTER TABLE t ADD CONSTRAINT fk DEFERRABLE INITIALLY DEFERRED;",
+      "target_text_second": "CREATE TABLE — создание — Определяет столбцы, типы, ограничения и ключи. При необходимости используйте IF NOT EXISTS. Пример: CREATE TABLE projects (id INT PRIMARY KEY, name VARCHAR(200) NOT NULL, started DATE);",
+      "target_text_third": "Ограничения метода: line-clamp не поддерживает переход между строками mid-word, не работает с non-WebKit-бразуерами без префикса и не позволяет делать «читать дальше» с развёрткой по-умолчанию. Для такого поведения понадобится JavaScript-скрипт."
+    },
+    {
+      "query": "Что делает ON DELETE SET NULL?",
+      "target_text_first": "ON DELETE SET NULL — Обнуляет ссылку при удалении родителя. Пример: ALTER TABLE c ADD CONSTRAINT fk FOREIGN KEY(p) REFERENCES p(id) ON DELETE SET NULL;",
+      "target_text_second": "FOREIGN KEY — ссылка — Поддерживает ссылочную целостность и действия ON DELETE/UPDATE. Пример: ALTER TABLE orders ADD CONSTRAINT fk_c FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE CASCADE;",
+      "target_text_third": "DELETE USING — по соответствию — Удаление на основе другой таблицы. Пример: DELETE FROM a USING b WHERE a.k=b.k;"
+    },
+    {
+      "query": "Как работает ON UPDATE CASCADE?",
+      "target_text_first": "ON UPDATE CASCADE — Обновляет дочерние ключи при изменении родителя. Пример: ALTER TABLE c ADD CONSTRAINT fk FOREIGN KEY(p) REFERENCES p(id) ON UPDATE CASCADE;",
+      "target_text_second": "FOREIGN KEY — ссылка — Поддерживает ссылочную целостность и действия ON DELETE/UPDATE. Пример: ALTER TABLE orders ADD CONSTRAINT fk_c FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE CASCADE;",
+      "target_text_third": "UPDATE FROM — по соответствию — Обновление на JOIN без подзапросов. Пример: UPDATE a SET v=b.v FROM b WHERE a.k=b.k;"
+    },
+    {
+      "query": "Что делает функция COALESCE?",
+      "target_text_first": "COALESCE — замена NULL — Возвращает первый не‑NULL аргумент. Удобно для подстановки значений по умолчанию и безопасных вычислений. Пример: SELECT name, COALESCE(nickname, name) AS display_name FROM users;",
+      "target_text_second": "Функция COUNT() позволяет подсчитывать количества строк, игнорируя значения NULL. Пример: SELECT COUNT(*) AS cnt FROM employees WHERE salary > 50000; Функция AVG() — вычисляет среднее значение по колонке. Пример: SELECT AVG(salary) FROM employees;",
+      "target_text_third": "Итоговая рекомендация: Вместо явно вычисляемого индекса с конца массива используйте at(), когда нужно получить один определённый элемент. Это делает код короче, понятнее и безопаснее."
+    },
+    {
+      "query": "Зачем использовать CAST и приведение типов?",
+      "target_text_first": "CAST — преобразование типов — Явно приводит значение к нужному типу. Применяют для сравнения разных типов, форматирования и вычислений. Пример: SELECT CAST(price AS DECIMAL(10,2)) AS price_fmt FROM items;",
+      "target_text_second": "Приведение к целочисленному типу как простая защита. Для целочисленных параметров можно выполнить приведение типа в PHP: settype($city_id, 'integer'); или (int)$_GET['city_id']; Тогда вредоносные строки превратятся в 0, и инъекция по этой переменной станет невозможна. Однако такой подход применим только к числам, не к строкам.",
+      "target_text_third": "Команда UPDATE изменяет существующие данные. Необходимо использовать WHERE, чтобы не изменить всё. Пример: UPDATE users SET status = 'inactive' WHERE last_login < '2023-01-01';"
+    },
+    {
+      "query": "Как объединить данные из нескольких таблиц без потери дублей?",
+      "target_text_first": "SELECT — выборка строк — Команда SELECT извлекает данные из таблиц. Укажите нужные столбцы или *. Часто используется вместе с WHERE, ORDER BY и LIMIT для фильтрации, сортировки и пагинации. Пример: SELECT id, name FROM users;",
+      "target_text_second": "RIGHT JOIN — правая внешняя связь — Сохраняет все строки из правой таблицы. Применяется реже, чем LEFT JOIN — проще менять порядок таблиц. Пример: SELECT u.name, o.total FROM users u RIGHT JOIN orders o ON o.user_id=u.id;",
+      "target_text_third": "UNIQUE INDEX — запрет дублей — Сочетает проверку уникальности и быстрый поиск. Пример: CREATE UNIQUE INDEX idx_users_email ON users(email);"
+    },
+    {
+      "query": "Как использовать EXISTS вместо IN?",
+      "target_text_first": "EXISTS — проверка наличия — Проверяет существование строк в подзапросе. Часто эффективнее IN для сложных связей. Пример: SELECT name FROM customers c WHERE EXISTS (SELECT 1 FROM orders o WHERE o.customer_id=c.id);",
+      "target_text_second": "DROP TABLE — удаление — Удаляет таблицу и данные. IF EXISTS защитит от ошибки. Пример: DROP TABLE IF EXISTS temp_events;",
+      "target_text_third": "IN — выбор из списка — Проверяет принадлежность значения набору констант или результату подзапроса. Снижает громоздкость длинных OR. Пример: SELECT * FROM products WHERE category IN ('book','toy','game');"
+    },
+    {
+      "query": "Чем отличается UNION от UNION ALL?",
+      "target_text_first": "UNION — объединение наборов — Объединяет результаты двух SELECT, удаляя дубликаты. Для сохранения дублей используйте UNION ALL. Пример: SELECT email FROM users_new UNION SELECT email FROM users_old;",
+      "target_text_second": "WITH RECURSIVE — иерархии — Строит деревья: родитель‑потомок, пути и уровни. Пример: WITH RECURSIVE r AS (SELECT id,parent_id,1 lvl FROM n WHERE parent_id IS NULL UNION ALL SELECT n.id,n.parent_id,lvl+1 FROM n JOIN r ON n.parent_id=r.id) SELECT * FROM r;",
+      "target_text_third": "GROUPING SETS — наборы группировок — Задаёт конкретные наборы вместо нескольких UNION. Пример: SELECT region, product, SUM(total) FROM sales GROUP BY GROUPING SETS ((region),(product),());"
+    },
+    {
+      "query": "Как проверить, есть ли строки в подзапросе?",
+      "target_text_first": "EXISTS — проверка наличия — Проверяет существование строк в подзапросе. Часто эффективнее IN для сложных связей. Пример: SELECT name FROM customers c WHERE EXISTS (SELECT 1 FROM orders o WHERE o.customer_id=c.id);",
+      "target_text_second": "FULL OUTER JOIN — полное объединение — Возвращает строки, у которых есть совпадения в любой таблице, заполняя отсутствующие столбцы NULL. Пример: SELECT * FROM a FULL OUTER JOIN b ON a.key=b.key;",
+      "target_text_third": "Принцип атаки на примере параметра city_id. Если ID подставляется в строку запроса напрямую, пользователь может вставить логическое выражение, например \"-1 OR 1=1\". Тогда запрос SELECT * FROM weather_log WHERE city_id = -1 OR 1=1 вернёт все записи. Вывод: никогда не подставляйте данные пользователя в SQL «как есть»."
+    },
+    {
+      "query": "Как обновить значения с вычислениями на основе других столбцов?",
+      "target_text_first": "DELETE USING — по соответствию — Удаление на основе другой таблицы. Пример: DELETE FROM a USING b WHERE a.k=b.k;",
+      "target_text_second": "COMPOSITE INDEX — составной — Порядок столбцов важен для использования индекса. Пример: CREATE INDEX idx_orders_c_d ON orders(customer_id, created_at);",
+      "target_text_third": "Создание собственной библиотеки. Любой разработчик может упаковать свой код как библиотеку: оформить composer.json, определить пространство имён (namespace) и опубликовать пакет на packagist.org. После этого библиотеку можно устанавливать как обычную зависимость."
+    },
+    {
+      "query": "Что такое PRIMARY KEY и почему он обязателен?",
+      "target_text_first": "PRIMARY KEY — ключ — Гарантирует уникальность и используется в связях и индексах кластеризации. Пример: CREATE TABLE t (id INT PRIMARY KEY, name TEXT);",
+      "target_text_second": "Что такое SQL-инъекция и почему это опасно. SQL-инъекция — это внедрение произвольного SQL-кода через входные данные, в результате чего злоумышленник может прочитать, изменить или удалить данные. Пример уязвимого кода (не делайте так): $res = mysqli_query($link, \"SELECT * FROM weather_log WHERE city_id = \" . $_GET['city_id']); — если в city_id передать \"-1 OR 1=1\", запрос вернёт все строки и может сломать логику приложения.",
+      "target_text_third": "Селектор a:active используется в момент клика по ссылке. Он позволяет показать пользователю, что ссылка нажата. Пример: a:active { color: orange; }"
+    },
+    {
+      "query": "Как задать CHECK-ограничение?",
+      "target_text_first": "CHECK — проверка — Ограничивает допустимые значения на уровне БД. Пример: ALTER TABLE accounts ADD CONSTRAINT chk_balance CHECK (balance >= 0);",
+      "target_text_second": "Можно объединять несколько псевдоклассов, чтобы задать одинаковое поведение для разных состояний. Пример: a:hover, a:focus { color: green; }",
+      "target_text_third": "ALTER TABLE ADD COLUMN — Добавляет новый столбец. Можно задать DEFAULT и NOT NULL с учётом блокировок. Пример: ALTER TABLE users ADD COLUMN phone VARCHAR(30);"
+    },
+    {
+      "query": "Как работает DEFAULT для поля с датой?",
+      "target_text_first": "DEFAULT — значение по умолчанию — Заполняет столбец, если при INSERT значение не задано. Пример: ALTER TABLE orders ALTER COLUMN status SET DEFAULT 'new';",
+      "target_text_second": "JSON тип и доступ к полям — Храните документы и извлекайте поля функциями SQL. Пример: SELECT data->>'city' AS city FROM profiles;",
+      "target_text_third": "Поддержка браузеров: line-clamp работает через сочетание display:-webkit-box, -webkit-line-clamp и -webkit-box-orient. Это решение работает в современных WebKit-бразуерах и требует префиксов для кросс-браузерности. В не-WebKit-браузерах fallback-ом может быть overflow: hidden + max-height."
+    },
+    {
+      "query": "Что такое materialized view refresh и зачем оно нужно?",
+      "target_text_first": "MATERIALIZED VIEW — кеш результата — Хранит материализованный результат запроса для ускорения аналитики. Пример: CREATE MATERIALIZED VIEW m AS SELECT date_trunc('month',ts) m, SUM(x) s FROM t GROUP BY 1;",
+      "target_text_second": "CREATE VIEW — представление — Сохраняет запрос для повторного использования и разграничения доступа. Пример: CREATE VIEW active_users AS SELECT * FROM users WHERE active=true;",
+      "target_text_third": "Что такое библиотека в PHP. Библиотека — это набор готовых функций, классов или модулей, которые можно подключать к проекту для повторного использования. Например, библиотека для работы с PDF, API или базой данных. Подключение экономит время и повышает надёжность кода."
+    },
+    {
+      "query": "Как использовать оконные функции для подсчёта среднего по окну?",
+      "target_text_first": "LIKE — шаблонный поиск — Сравнивает строку по шаблону с % и _. Для нечувствительного к регистру поиска используйте функции приведения регистра. Пример: SELECT * FROM users WHERE email LIKE '%@example.com';",
+      "target_text_second": "Строковые функции — TRIM/LOWER — Нормализуют текст для сравнения и индексации. Пример: SELECT TRIM(LOWER(email)) FROM users;",
+      "target_text_third": "Не рекомендуется использовать <br> для формирования абзацев или отступов. Если вы вставляете <br> несколько раз подряд, чтобы получить пустую строку, лучше применить CSS-маргин или новые параграфы. Как пример: <p>Адрес:<br>Улица 1<br>Город</p> — приемлемо; но для разделения смысловых блоков используйте <p>."
+    },
+    {
+      "query": "Что делает функция LAG?",
+      "target_text_first": "LAG/LEAD — соседние значения — Доступ к предыдущему/следующему без self JOIN. Пример: SELECT total, LAG(total) OVER(ORDER BY created_at) AS prev FROM orders;",
+      "target_text_second": "Функция COUNT() позволяет подсчитывать количества строк, игнорируя значения NULL. Пример: SELECT COUNT(*) AS cnt FROM employees WHERE salary > 50000; Функция AVG() — вычисляет среднее значение по колонке. Пример: SELECT AVG(salary) FROM employees;",
+      "target_text_third": "Итоговая рекомендация: Вместо явно вычисляемого индекса с конца массива используйте at(), когда нужно получить один определённый элемент. Это делает код короче, понятнее и безопаснее."
+    },
+    {
+      "query": "Как в SQL создать иерархию категорий?",
+      "target_text_first": "CASE — условные выражения — Позволяет вычислять значения на лету в зависимости от условий. Полезно для меток, категорий и замены значений. Пример: SELECT total, CASE WHEN total>=1000 THEN 'VIP' ELSE 'REGULAR' END AS tier FROM orders;",
+      "target_text_second": "Composer — менеджер пакетов PHP. Composer позволяет автоматически устанавливать и обновлять библиотеки, управлять зависимостями проекта и следить за версиями. Для установки нужно создать файл composer.json и добавить зависимости: { \"require\": { \"monolog/monolog\": \"^3.0\" } }. Команда установки — composer install.",
+      "target_text_third": "Принцип атаки на примере параметра city_id. Если ID подставляется в строку запроса напрямую, пользователь может вставить логическое выражение, например \"-1 OR 1=1\". Тогда запрос SELECT * FROM weather_log WHERE city_id = -1 OR 1=1 вернёт все записи. Вывод: никогда не подставляйте данные пользователя в SQL «как есть»."
+    },
+    {
+      "query": "Как объединить агрегаты и фильтрацию по ним?",
+      "target_text_first": "JSON агрегаты — Собирайте массивы и коллекции из строк. Пример: SELECT json_agg(name) FROM products WHERE category='books';",
+      "target_text_second": "Подзапрос в SELECT — Позволяет вычислять агрегаты/значения для каждой строки внешнего запроса. Следите за производительностью коррелированных подзапросов. Пример: SELECT name,(SELECT COUNT(*) FROM orders o WHERE o.customer_id=c.id) AS orders_cnt FROM customers c;",
+      "target_text_third": "Создание собственной библиотеки. Любой разработчик может упаковать свой код как библиотеку: оформить composer.json, определить пространство имён (namespace) и опубликовать пакет на packagist.org. После этого библиотеку можно устанавливать как обычную зависимость."
+    }
+  ]
+}

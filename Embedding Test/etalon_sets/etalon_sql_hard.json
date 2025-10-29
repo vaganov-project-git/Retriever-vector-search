@@ -1,0 +1,126 @@
+{
+  "name": "Embedding Robustness Test — SQL Knowledge Base (20 pairs)",
+  "category": "semantic_resilience",
+  "tests": [
+    {
+      "query": "Как оптимизировать выборку по дате и клиенту в запросе `SELECT * FROM orders WHERE customer_id = 42 AND created_at >= '2025-01-01';`?",
+      "target_text_first": "WHERE — фильтрация — Ограничивает вы...р: SELECT * FROM orders WHERE total > 100 AND status = 'paid';",
+      "target_text_second": "Подзапрос в FROM — временная таблиц..., SUM(total) AS month_sum FROM orders GROUP BY customer_id) t;",
+      "target_text_third": "Параметризация запросов — Данные отд... Пример: SELECT * FROM users WHERE email = ? AND pass_hash = ?;"
+    },
+    {
+      "query": "Почему план запроса для `SELECT id FROM users WHERE email LIKE '%@example.com';` не использует индекс и как это исправить?",
+      "target_text_first": "LIKE — шаблонный поиск — Сравнивает ... Пример: SELECT * FROM users WHERE email LIKE '%@example.com';",
+      "target_text_second": "Регулярки в SQL — Проверка форматов...SELECT * FROM users WHERE email ~ '^[\\w.+-]+@example\\.com$';",
+      "target_text_third": "EXPLAIN — план запроса — Понимание и...нга. Пример: EXPLAIN SELECT * FROM orders WHERE customer_id=42;"
+    },
+    {
+      "query": "Как заменить OFFSET/LIMIT на keyset-пагинацию в `SELECT * FROM posts ORDER BY id DESC LIMIT 20 OFFSET 10000;`?",
+      "target_text_first": "Keyset pagination — без OFFSET — Постраничный вывод без пересканирования и дыр при вставках. Пример: SELECT * FROM posts WHERE id < :last_id ORDER BY id DESC LIMIT 20;",
+      "target_text_second": "LIMIT/OFFSET — пагинация — Ограничивает число возвращаемых строк и смещает начало выдачи. Используется для постраничного показа и проверки выборок. Пример: SELECT * FROM posts ORDER BY created_at DESC LIMIT 20 OFFSET 40;",
+      "target_text_third": "ORDER BY — сортировка — Сортирует результат по одному или нескольким столбцам в порядке ASC или DESC. Может использовать выражения и позиционные номера в списке SELECT. Пример: SELECT name, age FROM users ORDER BY age DESC, name ASC;"
+    },
+    {
+      "query": "Когда выгоднее использовать составной индекс для `SELECT * FROM payments WHERE status = 'success' AND created_at BETWEEN '2025-01-01' AND '2025-01-31';`?",
+      "target_text_first": "COMPOSITE INDEX — составной — Порядок столбцов важен для использования индекса. Пример: CREATE INDEX idx_orders_c_d ON orders(customer_id, created_at);",
+      "target_text_second": "PARTIAL INDEX — частичный — Индексируется только подмножество строк, экономит место. Пример: CREATE INDEX idx_active_users ON users(email) WHERE active = true;",
+      "target_text_third": "CREATE INDEX — ускорение — Ускоряет выборки и сортировки по колонке или выражению. Пример: CREATE INDEX idx_users_email ON users(email);"
+    },
+    {
+      "query": "Чем `INNER JOIN` отличается от `LEFT JOIN` в запросе `SELECT o.id, u.email FROM orders o LEFT JOIN users u ON u.id = o.user_id;` с точки зрения результатов и производительности?",
+      "target_text_first": "INNER JOIN — пересечение — Возвращает строки с совпадениями по условию соединения. Базовый тип JOIN для объединения связанных таблиц. Пример: SELECT u.name, o.total FROM users u INNER JOIN orders o ON o.user_id=u.id;",
+      "target_text_second": "LEFT JOIN — левая внешняя связь — Сохраняет все строки из левой таблицы, даже если совпадений справа нет. Пустые поля заполняются NULL. Пример: SELECT u.name, o.total FROM users u LEFT JOIN orders o ON o.user_id=u.id;",
+      "target_text_third": "ANTI JOIN — поиск отсутствий — LEFT JOIN + WHERE right IS NULL находит пропуски. Пример: SELECT a.* FROM a LEFT JOIN b ON a.k=b.k WHERE b.k IS NULL;"
+    },
+    {
+      "query": "Как переписать коррелированный подзапрос `SELECT * FROM orders o WHERE total > (SELECT AVG(total) FROM orders WHERE user_id = o.user_id);` на оконную функцию?",
+      "target_text_first": "SUM OVER — накопительные итоги — Кумулятивные суммы по времени или ключу. Пример: SELECT d, SUM(x) OVER(ORDER BY d) run_sum FROM metrics;",
+      "target_text_second": "ROW_NUMBER — нумерация — Присваивает порядковый номер в рамках PARTITION BY. Пример: SELECT id, ROW_NUMBER() OVER(PARTITION BY country ORDER BY created_at) rn FROM users;",
+      "target_text_third": "Подзапрос в SELECT — Позволяет вычислять агрегаты/значения для каждой строки внешнего запроса. Следите за производительностью коррелированных подзапросов. Пример: SELECT name,(SELECT COUNT(*) FROM orders o WHERE o.customer_id=c.id) AS orders_cnt FROM customers c;"
+    },
+    {
+      "query": "Можно ли заменить подзапрос на CTE в `WITH recent AS (SELECT * FROM logs WHERE ts > NOW() - INTERVAL '1 day') SELECT * FROM recent WHERE level = 'error';` и что это даст?",
+      "target_text_first": "WITH — CTE — Организует шаги запроса и повышает читаемость. Пример: WITH recent AS (SELECT * FROM t WHERE ts>=CURRENT_DATE-7) SELECT COUNT(*) FROM recent;",
+      "target_text_second": "Подзапрос в FROM — временная таблица — Используйте подзапрос в FROM как производную таблицу с алиасом. Удобно для пошаговых вычислений. Пример: SELECT t.customer_id, t.month_sum FROM (SELECT customer_id, SUM(total) AS month_sum FROM orders GROUP BY customer_id) t;",
+      "target_text_third": "CREATE VIEW — представление — Сохраняет запрос для повторного использования и разграничения доступа. Пример: CREATE VIEW active_users AS SELECT * FROM users WHERE active=true;"
+    },
+    {
+      "query": "Как правильно сделать UPSERT для `INSERT INTO inventory (sku, qty) VALUES ('A-1', 5) ON CONFLICT (sku) DO UPDATE SET qty = inventory.qty + EXCLUDED.qty;`?",
+      "target_text_first": "MERGE/UPSERT — Вставка или обновление при конфликте ключа в одном выражении. Пример: MERGE INTO t USING s ON (t.k=s.k) WHEN MATCHED THEN UPDATE SET v=s.v WHEN NOT MATCHED THEN INSERT(k,v) VALUES(s.k,s.v);",
+      "target_text_second": "INSERT … SELECT — Загружает результат выборки в таблицу — удобно для витрин. Пример: INSERT INTO sales_month(month,total) SELECT date_trunc('month',created_at), SUM(total) FROM orders GROUP BY 1;",
+      "target_text_third": "UNIQUE — уникальность — Исключает дубли значений для бизнес-ключей. Пример: ALTER TABLE users ADD CONSTRAINT uq_email UNIQUE(email);"
+    },
+    {
+      "query": "Почему `UPDATE users SET last_login = NOW() WHERE id IN (SELECT user_id FROM sessions WHERE active = true);` может блокировать таблицу и как уменьшить блокировки?",
+      "target_text_first": "Батч-обновления — Изменяйте данные порциями для снижения блокировок. Пример: UPDATE orders SET flag=true WHERE id IN (SELECT id FROM orders WHERE flag=false LIMIT 1000);",
+      "target_text_second": "UPDATE FROM — по соответствию — Обновление на JOIN без подзапросов. Пример: UPDATE a SET v=b.v FROM b WHERE a.k=b.k;",
+      "target_text_third": "BEGIN/COMMIT/ROLLBACK — транзакции — Группируют операции в атомарный блок для целостности данных. Пример: BEGIN; UPDATE a SET ...; COMMIT;"
+    },
+    {
+      "query": "Как ускорить выборку по JSON-колонке в `SELECT * FROM events WHERE payload->>'type' = 'click';` и какой индекс использовать?",
+      "target_text_first": "DATE_TRUNC — округление времени — Обрезает время до границы периода: день/неделя/месяц. Пример: SELECT date_trunc('month', created_at) m, SUM(total) FROM orders GROUP BY m;",
+      "target_text_second": "GROUP BY — группировка — Собирает строки в группы для агрегирования (COUNT, SUM и др.). Все неагрегируемые столбцы должны присутствовать в GROUP BY. Пример: SELECT customer_id, SUM(total) AS revenue FROM orders GROUP BY customer_id;",
+      "target_text_third": "ORDER BY — сортировка — Сортирует результат по одному или нескольким столбцам в порядке ASC или DESC. Может использовать выражения и позиционные номера в списке SELECT. Пример: SELECT name, age FROM users ORDER BY age DESC, name ASC;"
+    },
+    {
+      "query": "Как сгруппировать продажи по месяцу в `SELECT DATE_TRUNC('month', created_at) AS m, SUM(total) FROM orders GROUP BY m;` и отсортировать по сумме убыванию?",
+      "target_text_first": "DELETE с фильтром — Удаляйте по ключу/диапазону; заключайте в транзакцию. Пример: DELETE FROM sessions WHERE last_seen < CURRENT_DATE - INTERVAL '30 days';",
+      "target_text_second": "TRUNCATE — очистка — Быстро удаляет все строки таблицы без построчного журнала. Пример: TRUNCATE TABLE staging;",
+      "target_text_third": "PARTITIONING — секции — Разделяйте большие таблицы по диапазонам/спискам для ускорения. Пример: -- пример зависит от СУБД; см. документацию"
+    },
+    {
+      "query": "Как посчитать скользящую сумму по дате: `SELECT date, amount, SUM(amount) OVER (ORDER BY date ROWS BETWEEN 6 PRECEDING AND CURRENT ROW) AS rolling7 FROM daily;`?",
+      "target_text_first": "COUNT — количество — Считает число строк. Используйте COUNT(*) для всех строк, COUNT(col) — только для ненулевых значений. Пример: SELECT COUNT(*) FROM users;",
+      "target_text_second": "DISTINCT — уникальные значения — Исключает повторяющиеся значения в наборе. Пример: SELECT DISTINCT country FROM customers;",
+      "target_text_third": "GROUP BY — группировка — Собирает строки в группы для агрегирования (COUNT, SUM и др.). Все неагрегируемые столбцы должны присутствовать в GROUP BY. Пример: SELECT customer_id, SUM(total) AS revenue FROM orders GROUP BY customer_id;"
+    },
+    {
+      "query": "Почему `DELETE FROM audit WHERE created_at < NOW() - INTERVAL '90 days' RETURNING id;` может работать дольше, чем `TRUNCATE` и когда уместен `TRUNCATE`?",
+      "target_text_first": "GROUP_CONCAT — конкатенация по группе — Склеивает значения в одну строку с разделителем. Пример: SELECT GROUP_CONCAT(name SEPARATOR ', ') FROM users;",
+      "target_text_second": "Агрегаты — COUNT/SUM/AVG/MIN/MAX — Подсчитывают и агрегируют значения по группам. Пример: SELECT city, AVG(total) FROM orders GROUP BY city;",
+      "target_text_third": "JSON — хранение/агрегация — Используйте JSON_ARRAYAGG/JSON_OBJECTAGG для сбора данных в JSON. Пример: SELECT JSON_ARRAYAGG(name) FROM users;"
+    },
+    {
+      "query": "Как сделать полнотекстовый поиск по названию: `SELECT * FROM articles WHERE to_tsvector(title) @@ plainto_tsquery('postgresql');` и как настроить словари?",
+      "target_text_first": "LOWER/UPPER — регистр — Приведение строки к нижнему/верхнему регистру для сравнения. Пример: SELECT * FROM users WHERE LOWER(email)=LOWER(:email);",
+      "target_text_second": "EXPR INDEX — по выражению — Индекс по LOWER/DATE_TRUNC ускоряет соответствующие фильтры. Пример: CREATE INDEX idx_users_email_lower ON users(LOWER(email));",
+      "target_text_third": "COLLATE — правило сортировки — Управляет чувствительностью к регистру/языковым правилам. Пример: SELECT * FROM users ORDER BY name COLLATE \"ru_RU\";"
+    },
+    {
+      "query": "Чем опасен `SELECT * FROM accounts WHERE phone REGEXP '^[+][0-9]{11}$';` для производительности и есть ли альтернатива без REGEXP?",
+      "target_text_first": "UNION — объединение выборок — Совмещает строки нескольких SELECT. UNION ALL не удаляет дубли и быстрее. Пример: SELECT ... FROM a UNION ALL SELECT ... FROM b;",
+      "target_text_second": "CREATE VIEW — представление — Сохраняет запрос для повторного использования и разграничения доступа. Пример: CREATE VIEW active_users AS SELECT * FROM users WHERE active=true;",
+      "target_text_third": "ORDER BY — сортировка — Сортирует результат по одному или нескольким столбцам в порядке ASC или DESC. Может использовать выражения и позиционные номера в списке SELECT. Пример: SELECT name, age FROM users ORDER BY age DESC, name ASC;"
+    },
+    {
+      "query": "Как корректно изолировать транзакции: `BEGIN; UPDATE accounts SET balance = balance - 100 WHERE id = 1; UPDATE accounts SET balance = balance + 100 WHERE id = 2; COMMIT;` — какой уровень изоляции выбрать?",
+      "target_text_first": "HAVING — фильтр после GROUP BY — Фильтрует агрегированные результаты (SUM, COUNT, AVG). Пример: SELECT city, SUM(sales) FROM orders GROUP BY city HAVING SUM(sales) > 10000;",
+      "target_text_second": "GROUP BY — группировка — Собирает строки в группы для агрегирования (COUNT, SUM и др.). Все неагрегируемые столбцы должны присутствовать в GROUP BY. Пример: SELECT customer_id, SUM(total) AS revenue FROM orders GROUP BY customer_id;",
+      "target_text_third": "WHERE — фильтрация — Ограничивает выборку условием до сортировки и агрегаций. Пример: SELECT * FROM orders WHERE total > 100 AND status = 'paid';"
+    },
+    {
+      "query": "Зачем материализованное представление в `CREATE MATERIALIZED VIEW mv_sales AS SELECT date_trunc('day', created_at) d, SUM(total) s FROM orders GROUP BY d;` и как планировать `REFRESH`?",
+      "target_text_first": "JOIN — соединение — Объединяет строки двух таблиц по условию ON. Пример: SELECT o.id, u.email FROM orders o JOIN users u ON u.id=o.user_id;",
+      "target_text_second": "INNER JOIN — пересечение — Возвращает строки с совпадениями по условию соединения. Базовый тип JOIN для объединения связанных таблиц. Пример: SELECT u.name, o.total FROM users u INNER JOIN orders o ON o.user_id=u.id;",
+      "target_text_third": "LEFT JOIN — левая внешняя связь — Сохраняет все строки из левой таблицы, даже если совпадений справа нет. Пустые поля заполняются NULL. Пример: SELECT u.name, o.total FROM users u LEFT JOIN orders o ON o.user_id=u.id;"
+    },
+    {
+      "query": "Почему `SELECT DISTINCT ON (user_id) user_id, created_at FROM sessions ORDER BY user_id, created_at DESC;` возвращает последние сессии и чем он отличается от оконных функций?",
+      "target_text_first": "ROUND/TRUNC — округление — Округляет числовые значения до указанной точности. Пример: SELECT ROUND(AVG(price),2) AS avg_price FROM products;",
+      "target_text_second": "DECIMAL/NUMERIC — фиксированная точность — Тип для денежных величин с заданным числом знаков. Пример: price DECIMAL(10,2);",
+      "target_text_third": "CAST/:: — приведение типов — Меняет тип значения для вычислений и сравнения. Пример: SELECT CAST('123' AS INTEGER);"
+    },
+    {
+      "query": "Как переписать `SELECT * FROM products WHERE id NOT IN (SELECT product_id FROM order_items);` с `NOT EXISTS` и когда это быстрее?",
+      "target_text_first": "EXTRACT — части даты — Извлекает год/месяц/день и др. Пример: SELECT EXTRACT(YEAR FROM created_at) y, COUNT(*) FROM orders GROUP BY y;",
+      "target_text_second": "DATE_TRUNC — округление времени — Обрезает время до границы периода: день/неделя/месяц. Пример: SELECT date_trunc('month', created_at) m, SUM(total) FROM orders GROUP BY m;",
+      "target_text_third": "TO_CHAR — форматирование даты — Преобразует дату/время в строку по шаблону. Пример: SELECT TO_CHAR(NOW(), 'YYYY-MM');"
+    },
+    {
+      "query": "Как использовать хинты/подсказки к оптимизатору для `SELECT /*+ INDEX(orders orders_created_at_idx) */ * FROM orders WHERE created_at >= '2025-01-01';` и стоит ли?",
+      "target_text_first": "BEGIN/COMMIT/ROLLBACK — транзакции — Группируют операции в атомарный блок для целостности данных. Пример: BEGIN; UPDATE a SET ...; COMMIT;",
+      "target_text_second": "Уровни изоляции — READ COMMITTED/REPEATABLE READ/SERIALIZABLE задают видимость данных и блокировки. Пример: SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;",
+      "target_text_third": "FOR UPDATE — блокировка строк — Блокирует выбранные строки до конца транзакции. Пример: SELECT * FROM jobs WHERE status='new' FOR UPDATE;"
+    }
+  ]
+}
